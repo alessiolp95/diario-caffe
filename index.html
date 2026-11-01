@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Diario caffè">
+<meta name="theme-color" content="#f2f1ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13110f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<title>Diario Caffè</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one narrow mobile column; library → coffee detail → bottom-sheet forms. */
+:root{
+  --bg:#f2f1ec;
+  --surface:#ffffff;
+  --ink:#1f1b18;
+  --muted:#6b645c;
+  --line:#e0dcd4;
+  --accent:#2d5c4c;
+  --accent-ink:#ffffff;
+  --crema:#b9792c;
+  --danger:#a23a2a;
+  --font-display:"Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --font-body:"IBM Plex Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --radius:14px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#13110f; --surface:#1d1a17; --ink:#ede8e2; --muted:#a39a90; --line:#2f2a25;
+    --accent:#86bda8; --accent-ink:#0f1a16; --crema:#dba45e; --danger:#e07a68;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#13110f; --surface:#1d1a17; --ink:#ede8e2; --muted:#a39a90; --line:#2f2a25;
+  --accent:#86bda8; --accent-ink:#0f1a16; --crema:#dba45e; --danger:#e07a68;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;overflow-x:hidden;overscroll-behavior-x:none;max-width:100%}
+html{-webkit-text-size-adjust:100%}
+img,input,select,textarea,button{max-width:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:16px; line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 96px;display:flex;flex-direction:column;gap:20px;overflow-x:hidden}
+.wrap > *, .sheet > *, form > *{min-width:0}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spacing:-0.01em}
+h1{font-size:30px;font-weight:700;line-height:1.1}
+h2{font-size:20px;font-weight:700}
+h3{font-size:17px;font-weight:600}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* header */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.top p{margin:4px 0 0;color:var(--muted);font-size:14px}
+
+/* buttons */
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:500;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger);border-color:transparent;background:transparent;padding-left:0}
+.btn.ghost{background:transparent;border-color:transparent;padding-left:0}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* library cards */
+.list{display:flex;flex-direction:column;gap:10px}
+.card{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px;cursor:pointer;text-align:left;width:100%}
+.card:hover{border-color:var(--muted)}
+.thumb{width:76px;height:76px;border-radius:10px;object-fit:cover;background:var(--bg);display:block}
+.thumb.ph{display:grid;place-items:center;color:var(--muted)}
+.card .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.card .name{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.card .sub{color:var(--muted);font-size:14px}
+.card .meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
+.card.done{opacity:.7}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.pill.fresh{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+details.finished summary{cursor:pointer;color:var(--muted);font-weight:500;padding:6px 0;list-style:none}
+details.finished summary::-webkit-details-marker{display:none}
+details.finished summary::before{content:"▸ ";display:inline-block;width:1em}
+details.finished[open] summary::before{content:"▾ "}
+details.finished .list{margin-top:8px}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);padding:24px;text-align:center;color:var(--muted)}
+.empty p{margin:0 0 12px}
+
+/* detail */
+.back{align-self:flex-start}
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.hero img{width:100%;max-height:360px;object-fit:contain;display:block;background:var(--bg)}
+.hero .body{padding:16px;display:flex;flex-direction:column;gap:12px}
+.hero .roaster{color:var(--muted);margin-top:2px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 16px;margin:0}
+.facts div{display:flex;flex-direction:column}
+.facts dt{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.facts dd{margin:0;font-weight:500}
+.tasting{margin:0;font-style:italic}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.status{font-size:13px;font-weight:600;color:var(--muted)}
+
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.brew{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius);padding:12px 14px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;width:100%}
+.brew:hover{border-color:var(--muted);border-left-color:var(--accent)}
+.brew .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.brew .method{font-weight:600}
+.brew .when{font-size:13px;color:var(--muted)}
+.params{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+.params span b{font-weight:500}
+.params .lbl{color:var(--muted);font-family:var(--font-body);font-size:12px;margin-right:4px}
+.brew .notes{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.stars{color:var(--crema);letter-spacing:1px;font-size:15px}
+.stars .off{color:var(--line)}
+
+/* sheet */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;border-radius:18px 18px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;-webkit-overflow-scrolling:touch}
+@media (min-width:700px){.overlay{align-items:center}.sheet{border-radius:18px;max-height:88%}}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:-18px;background:var(--bg);padding:6px 0;z-index:1}
+form{display:flex;flex-direction:column;gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:380px){.grid2{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:13px;font-weight:500;color:var(--muted)}
+.field .unitwrap{position:relative;display:flex}
+.field .unit{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none}
+input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;min-width:0;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value{text-align:left}
+input[type=text],input[type=date],input[type=datetime-local],select,textarea{
+  width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;
+}
+input.numin{font-family:var(--font-mono);padding-right:44px}
+textarea{min-height:110px;resize:vertical;line-height:1.45}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.flabel{font-size:13px;font-weight:500;color:var(--muted)}
+.controls{display:flex;flex-direction:column;gap:12px}
+.sl{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;gap:8px}
+.sl-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sl-head label{font-size:14px;color:var(--ink);font-weight:500}
+.sl-head output{font-size:18px;font-weight:500}
+.sl-row{display:grid;grid-template-columns:40px 1fr 40px;gap:10px;align-items:center}
+.sl-row input[type=range]{width:100%;min-width:0;touch-action:pan-y;accent-color:var(--accent);height:32px;margin:0}
+.step{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px;line-height:1;cursor:pointer;touch-action:manipulation}
+.step:active{background:var(--line)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-family:var(--font-mono);padding:0 50px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-height:40px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 12px;font-size:15px;cursor:pointer;touch-action:manipulation}
+.seg button[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:500}
+.seg.small button{min-height:34px;font-size:14px;padding:4px 10px}
+.sl .seg.small button{background:var(--bg)}
+.sl .seg.small button[aria-checked="true"]{background:var(--accent)}
+.declared{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--crema);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.declared p{margin:0;font-style:italic}
+.prefill{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.prefill:empty{display:none}
+.btn.small{padding:6px 12px;font-size:14px}
+.rating{display:flex;gap:6px}
+.rating button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:20px;color:var(--line);cursor:pointer}
+.rating button.on{color:var(--crema);border-color:color-mix(in srgb,var(--crema) 50%,var(--line))}
+.photo-pick{border:1px dashed var(--line);border-radius:var(--radius);background:var(--surface);min-height:120px;display:grid;place-items:center;cursor:pointer;overflow:hidden;position:relative;color:var(--muted);text-align:center;padding:0}
+.photo-pick img{width:100%;max-height:240px;object-fit:contain;display:block}
+.photo-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.form-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.calc{font-size:14px;color:var(--muted)}
+.calc b{color:var(--ink);font-weight:500}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90%}
+.confirm .sheet{gap:12px}
+.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:16px;border-top:1px solid var(--line)}
+.foot .who{width:100%;text-align:center;font-size:13px;color:var(--muted)}
+.login{display:flex;flex-direction:column;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.login .err{color:var(--danger);margin:0;font-size:14px}
+.offline{font-size:13px;color:var(--crema);font-weight:500}
+.notice{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.notice p{margin:0}
+@media (prefers-reduced-motion:no-preference){
+  .sheet{animation:up .18s ease-out}
+  @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="app">
+  <header class="top">
+    <div><h1>Diario caffè</h1><p>Caricamento dell'archivio…</p></div>
+  </header>
+</main>
+
+<script src="config.js"></script>
+<script src="vendor/supabase-2.117.3.js"></script>
+<script>
+(() => {
+"use strict";
+
+/* ---------- configurazione metodi ---------- */
+const GRINDERS = {
+  pietro: {label:"Pietro",    min:0, max:9.8, step:0.2},
+  g5:     {label:"Hibrew G5", min:0, max:36,  step:0.25},
+};
+const DEFAULT_GRINDER = "pietro";
+const FIELDS = {
+  dripper:    {label:"Dripper", type:"choice", options:["V60","Origami","Kalita","Orea"]},
+  paper:      {label:"Filtro", type:"choice", options:["Abaca+","T90","T92","Hario"]},
+  dose:       {label:"Dose", unit:"g", type:"slider", min:5, max:35, step:0.1, slideStep:1},
+  yield:      {label:"Resa in tazza", unit:"g", type:"slider", min:10, max:120, step:0.5},
+  water:      {label:"Acqua", unit:"g", type:"slider", min:20, max:500, step:1},
+  bypass:     {label:"di cui bypass", unit:"g", type:"slider", min:0, max:200, step:1},
+  temp:       {label:"Temperatura", unit:"°C", type:"slider", min:70, max:100, step:1},
+  grind:      {label:"Macinatura", type:"grind"},
+  tamp:       {label:"Pressatura", type:"bool"},
+  paperFilter:{label:"Filtro di carta", type:"bool"},
+  bloomWater: {label:"Acqua bloom", unit:"g", type:"slider", min:0, max:150, step:1},
+  bloomTime:  {label:"Tempo bloom", type:"slider", dur:true, min:0, max:120, step:5},
+  pours:      {label:"N. versate", type:"slider", min:1, max:8, step:1},
+  time:       {label:"Tempo di estrazione", type:"slider", dur:true, min:0, max:420, step:5},
+  /* solo per mostrare estrazioni salvate con la versione precedente */
+  preinf:     {label:"Preinfusione", dur:true},
+  steep:      {label:"Infusione", dur:true},
+  waterStart: {label:"Acqua in caldaia"},
+  heat:       {label:"Fiamma"},
+  pressure:   {label:"Pressione", unit:"bar"},
+  orientation:{label:"Posizione"},
+  filter:     {label:"Filtro"},
+  hours:      {label:"Infusione", unit:"ore"},
+  device:     {label:"Attrezzo"},
+};
+const DISPLAY_ORDER = ["dose","yield","water","bypass","temp","grind","tamp","paperFilter","paper","bloomWater","bloomTime","pours","time","preinf","steep","waterStart","heat","pressure","orientation","filter","hours"];
+const METHODS = {
+  espressoClassico: {label:"Espresso classico", fields:["dose","yield","temp","grind"],
+    defaults:{dose:18, yield:36, temp:95}, ratio:2, grinder:"g5", grind:{g5:3}},
+  espressoModerno:  {label:"Espresso moderno", fields:["dose","yield","temp","grind","tamp","paperFilter"],
+    defaults:{dose:20, yield:48, temp:95, tamp:true, paperFilter:true}, ratio:2.4, grinder:"pietro", grind:{pietro:4}},
+  espressoLungo:    {label:"Espresso moderno lungo", fields:["dose","yield","temp","grind","tamp","paperFilter"],
+    defaults:{dose:17, yield:80, temp:90, tamp:false, paperFilter:true}, ratio:4.7, grinder:"pietro", grind:{pietro:6.6}},
+  aeropress:        {label:"AeroPress", fields:["dose","water","bypass","temp","grind","time"],
+    defaults:{dose:18, water:270, bypass:0, temp:90, time:0}, ratio:15, grinder:"pietro", grind:{pietro:6.6}},
+  filtro:           {label:"Filtro", fields:["dripper","paper","dose","water","temp","grind","bloomWater","bloomTime","pours","time"],
+    defaults:{dripper:"V60", dose:18, water:270, temp:90, bloomTime:30, pours:1, time:0}, ratio:15, bloomAuto:3, grinder:"pietro", grind:{pietro:6}},
+  moka:             {label:"Moka 1 tazza", fields:["dose","water","grind"],
+    defaults:{dose:7, water:70}, ratio:10, grinder:"g5", grind:{g5:17, pietro:4}},
+  mokapump:         {label:"Moka Pump 3 tazze", fields:["dose","water","temp","grind"],
+    defaults:{dose:17, water:170, temp:85}, ratio:10, grinder:"pietro", grind:{pietro:4.4}},
+};
+const LEGACY_METHODS = {espresso:"Espresso", french:"French press", coldbrew:"Cold brew", altro:"Altro"};
+const methodLabel = k => METHODS[k]?.label || LEGACY_METHODS[k] || k;
+const PROCESSES = ["Lavato","Naturale","Honey","Anaerobico","Macerazione carbonica","Semi-lavato","Wet hulled"];
+
+/* ---------- stato ---------- */
+let db = null, assets = null;
+const S = { coffees:new Map(), brews:[], loaded:{c:false,b:false}, error:null, slow:false, filter:"all" };
+const app = document.getElementById("app");
+
+/* ---------- utilità ---------- */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const numParse = v => { if (v == null) return null; const s = String(v).trim().replace(",", "."); if (s === "") return null; const n = Number(s); return Number.isFinite(n) ? n : null; };
+const fmtNum = n => n == null ? "" : (Math.round(n*100)/100).toLocaleString("it-IT", {maximumFractionDigits:2});
+const durParse = v => {
+  const s = String(v ?? "").trim(); if (!s) return null;
+  if (s.includes(":")) { const [m, sec] = s.split(":"); const mm = numParse(m) ?? 0, ss = numParse(sec) ?? 0; return Math.round(mm*60 + ss); }
+  const n = numParse(s); return n == null ? null : Math.round(n);
+};
+const durFmt = n => { if (n == null) return ""; if (n < 60) return n + " s"; const m = Math.floor(n/60), s = n % 60; return m + ":" + String(s).padStart(2,"0"); };
+const durInput = n => n == null ? "" : (n < 60 ? String(n) : durFmt(n));
+const dayMs = 864e5;
+const fmtDate = iso => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("it-IT", {day:"numeric", month:"short", year:"numeric"}); };
+const fmtWhen = iso => { const d = new Date(iso); if (isNaN(d)) return ""; return d.toLocaleDateString("it-IT",{weekday:"short", day:"numeric", month:"short"}) + " · " + d.toLocaleTimeString("it-IT",{hour:"2-digit", minute:"2-digit"}); };
+const daysBetween = (a, b) => { const d1 = new Date(a), d2 = new Date(b); if (isNaN(d1)||isNaN(d2)) return null; return Math.floor((Date.UTC(d2.getFullYear(),d2.getMonth(),d2.getDate()) - Date.UTC(d1.getFullYear(),d1.getMonth(),d1.getDate()))/dayMs); };
+const ago = iso => { const n = daysBetween(iso, new Date()); if (n == null) return ""; if (n <= 0) return "oggi"; if (n === 1) return "ieri"; return n + " gg fa"; };
+const localDT = (d = new Date()) => { const p = x => String(x).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes()); };
+const CFG = window.DIARIO_CONFIG || {};
+const photoUrl = path => String(CFG.supabaseUrl || "").replace(/\/$/, "") + "/storage/v1/object/public/photos/" + String(path).split("/").map(encodeURIComponent).join("/");
+const stars = r => { r = r || 0; if (!r) return ""; let s = ""; for (let i=1;i<=5;i++) s += i <= r ? "★" : '<span class="off">★</span>'; return '<span class="stars" aria-label="Voto '+r+' su 5">'+s+"</span>"; };
+const beanSvg = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="12" cy="12" rx="6.5" ry="9" transform="rotate(35 12 12)"/><path d="M8.5 5.5c3 3 1 6.5 3.5 9s4 3 3.5 4"/></svg>';
+
+function toast(msg){
+  const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role","status"); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3200);
+}
+function errMsg(e){
+  const c = e && e.code;
+  if (c === "quota_exceeded" || c === "quota_or_state") return "Spazio dell'archivio esaurito: elimina qualcosa e riprova.";
+  if (c === "too_large") return "La foto è troppo grande.";
+  if (c === "invalid_argument" || c === "not_granted") return "Non hai i permessi per modificare questo archivio.";
+  return "Salvataggio non riuscito. Controlla la connessione e riprova.";
+}
+async function retryOnce(fn){
+  try { return await fn(); }
+  catch(e){ if (e && (e.code === "unavailable" || e.code === "store_unavailable")) { await new Promise(r => setTimeout(r, 600 + Math.random()*600)); return fn(); } throw e; }
+}
+
+/* ---------- derivati ---------- */
+const brewsOf = id => S.brews.filter(b => b.coffeeId === id);
+function ratioText(method, p){
+  const out = p.yield ?? p.water; if (!p.dose || !out) return "";
+  return "1:" + fmtNum(Math.round(out / p.dose * 10) / 10);
+}
+function lastParams(coffeeId, method){
+  const own = S.brews.find(b => b.coffeeId === coffeeId && b.method === method);
+  const any = own || S.brews.find(b => b.method === method);
+  return any ? {params:any.params || {}, own:!!own} : null;
+}
+
+/* ---------- routing ---------- */
+function currentId(){ const h = location.hash.slice(1); return h.startsWith("c-") ? h.slice(2) : null; }
+function go(id){ location.hash = id ? "c-" + id : ""; if (!id) history.replaceState(null, "", location.pathname + location.search); render(); }
+window.addEventListener("hashchange", render);
+
+/* ---------- render ---------- */
+function render(){
+  const ready = S.loaded.c && S.loaded.b;
+  if (S.needLogin){ renderLogin(); return; }
+  if (!db){
+    app.innerHTML = '<header class="top"><div><h1>Diario caffè</h1></div></header>' +
+      '<div class="notice"><p>' + (S.error || "Caricamento dell'archivio…") + "</p></div>";
+    return;
+  }
+  if (!ready){
+    app.innerHTML = '<header class="top"><div><h1>Diario caffè</h1><p>' +
+      (S.error ? esc(S.error) : S.slow ? "L'archivio non risponde ancora. Controlla la connessione: i dati compariranno appena raggiungibili." : "Caricamento dell'archivio…") +
+      "</p></div></header>";
+    return;
+  }
+  const id = currentId();
+  if (id && S.coffees.has(id)) renderDetail(S.coffees.get(id));
+  else renderLibrary();
+}
+
+function coffeeCard(c){
+  const bs = brewsOf(c.id);
+  const last = bs[0];
+  const rd = c.roastDate ? daysBetween(c.roastDate, new Date()) : null;
+  const origin = [c.origin, c.process].filter(Boolean).map(esc).join(" · ");
+  const thumb = c.photo ? '<img class="thumb" src="'+photoUrl(c.photo)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<div class="thumb ph">'+beanSvg+"</div>";
+  let meta = [];
+  if (!c.finished && rd != null && rd >= 0) meta.push('<span class="pill'+(rd>=7 && rd<=35 ? " fresh":"")+'">'+rd+" gg dalla tostatura</span>");
+  if (c.finished && c.finishedAt) meta.push("<span>Finito il " + fmtDate(c.finishedAt) + "</span>");
+  meta.push("<span>" + bs.length + (bs.length === 1 ? " estrazione" : " estrazioni") + "</span>");
+  if (last) meta.push("<span>ultima: " + esc(methodLabel(last.method)) + ", " + ago(last.at) + "</span>");
+  return '<button class="card'+(c.finished?" done":"")+'" data-open="'+esc(c.id)+'">' + thumb +
+    '<div class="t"><span class="name">'+esc(c.name)+"</span>" +
+    (c.roaster ? '<span class="sub">'+esc(c.roaster)+"</span>" : "") +
+    (origin ? '<span class="sub">'+origin+"</span>" : "") +
+    '<span class="meta">'+meta.join("")+"</span></div></button>";
+}
+
+function renderLibrary(){
+  const all = [...S.coffees.values()];
+  const active = all.filter(c => !c.finished).sort((a,b) => (b.createdAt||"").localeCompare(a.createdAt||""));
+  const done = all.filter(c => c.finished).sort((a,b) => (b.finishedAt||"").localeCompare(a.finishedAt||""));
+  const monthAgo = Date.now() - 30*dayMs;
+  const recent = S.brews.filter(b => new Date(b.at).getTime() >= monthAgo).length;
+  const summary = all.length
+    ? active.length + (active.length === 1 ? " caffè in dispensa" : " caffè in dispensa") + " · " + recent + (recent === 1 ? " estrazione" : " estrazioni") + " negli ultimi 30 giorni"
+    : "La tua libreria di caffè specialty";
+  let html = '<header class="top"><div><h1>Diario caffè</h1><p>'+summary+'</p>' + (S.offline ? '<p class="offline">Offline: vedi i dati dell\'ultima sincronizzazione. Le modifiche si salvano solo con la connessione.</p>' : "") + '</div>' +
+    '<button class="btn primary" data-act="new-coffee">+ Caffè</button></header>';
+  html += '<section class="list" aria-label="In dispensa">';
+  if (!active.length){
+    html += '<div class="empty"><p>' + (all.length ? "Nessun caffè in dispensa: tutti terminati." : "Aggiungi il primo caffè con la foto della confezione, poi registra le estrazioni.") +
+      '</p><button class="btn primary" data-act="new-coffee">Aggiungi un caffè</button></div>';
+  } else html += active.map(coffeeCard).join("");
+  html += "</section>";
+  if (done.length){
+    html += '<details class="finished"><summary>Terminati ('+done.length+")</summary><div class=\"list\">" + done.map(coffeeCard).join("") + "</div></details>";
+  }
+  html += footerHtml();
+  app.innerHTML = html;
+}
+
+function paramText(k, v, p){
+  const f = FIELDS[k] || {label:k};
+  if (k === "grind") return fmtNum(v) + " · " + (GRINDERS[p.grinder || DEFAULT_GRINDER]?.label || "");
+  if (typeof v === "boolean") return v ? "Sì" : "No";
+  if (f.dur) return durFmt(v);
+  if (typeof v === "number") return fmtNum(v) + (f.unit ? " " + f.unit : "");
+  return esc(v);
+}
+function brewCard(b, coffee){
+  const p = b.params || {};
+  const parts = [];
+  for (const k of DISPLAY_ORDER){
+    const v = p[k];
+    if (v == null || v === "") continue;
+    if ((k === "time" || k === "bypass") && v === 0) continue;
+    const lbl = k === "bypass" ? "Bypass" : (FIELDS[k]?.label || k);
+    parts.push('<span><span class="lbl">'+esc(lbl)+'</span><b class="num">'+paramText(k, v, p)+"</b></span>");
+  }
+  const r = ratioText(b.method, p);
+  if (r) parts.splice(Math.min(2, parts.length), 0, '<span><span class="lbl">Rapporto</span><b class="num">'+r+"</b></span>");
+  const age = coffee && coffee.roastDate ? daysBetween(coffee.roastDate, b.at) : null;
+  return '<button class="brew" data-brew="'+esc(b.id)+'">' +
+    '<div class="row"><span class="method">'+esc(methodLabel(b.method))+(p.dripper ? " · "+esc(p.dripper) : "")+(p.device ? " · "+esc(p.device) : "")+"</span>"+stars(b.rating)+"</div>" +
+    '<div class="when">'+fmtWhen(b.at)+(age != null && age >= 0 ? " · "+age+" gg dalla tostatura" : "")+"</div>" +
+    (parts.length ? '<div class="params">'+parts.join("")+"</div>" : "") +
+    (b.notes ? '<p class="notes">'+esc(b.notes)+"</p>" : "") + "</button>";
+}
+
+function renderDetail(c){
+  const bs = brewsOf(c.id);
+  const used = [...new Set(bs.map(b => b.method))];
+  if (S.filter !== "all" && !used.includes(S.filter)) S.filter = "all";
+  const shown = S.filter === "all" ? bs : bs.filter(b => b.method === S.filter);
+  const rd = c.roastDate ? daysBetween(c.roastDate, new Date()) : null;
+  const facts = [
+    ["Origine", c.origin], ["Varietà", c.variety], ["Processo", c.process], ["Profilo", c.profile],
+    ["Tostatura", c.roastDate ? fmtDate(c.roastDate) + (rd != null && rd >= 0 && !c.finished ? " ("+rd+" gg)" : "") : ""],
+    ["Confezione", c.weight ? fmtNum(c.weight) + " g" : ""], ["Prezzo", c.price ? "€ " + fmtNum(c.price) : ""],
+    ["Aggiunto", fmtDate(c.createdAt)],
+  ].filter(f => f[1]);
+  let html = '<button class="btn ghost back" data-act="home">‹ Libreria</button>';
+  html += '<article class="hero">' + (c.photo ? '<img src="'+photoUrl(c.photo)+'" alt="Confezione di '+esc(c.name)+'">' : "") +
+    '<div class="body"><div>' + (c.finished ? '<div class="status">TERMINATO · '+fmtDate(c.finishedAt)+"</div>" : "") +
+    "<h1>"+esc(c.name)+"</h1>" + (c.roaster ? '<div class="roaster">'+esc(c.roaster)+"</div>" : "") + "</div>" +
+    (facts.length ? '<dl class="facts">' + facts.map(f => "<div><dt>"+f[0]+"</dt><dd>"+esc(f[1])+"</dd></div>").join("") + "</dl>" : "") +
+    (c.tasting ? '<p class="tasting">Note dichiarate: '+esc(c.tasting)+"</p>" : "") +
+    '<div class="actions"><button class="btn" data-act="edit-coffee">Modifica</button>' +
+    '<button class="btn" data-act="toggle-finished">'+(c.finished ? "Rimetti in dispensa" : "Segna come terminato")+"</button></div>" +
+    "</div></article>";
+  html += '<section class="list" aria-label="Estrazioni"><div class="sec-head"><h2>Estrazioni <span class="muted num">'+bs.length+'</span></h2>' +
+    '<button class="btn primary" data-act="new-brew">+ Estrazione</button></div>';
+  if (used.length > 1){
+    html += '<div class="chips" role="group" aria-label="Filtra per metodo">' +
+      '<button class="chip" data-filter="all" aria-pressed="'+(S.filter==="all")+'">Tutte</button>' +
+      used.map(k => '<button class="chip" data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+esc(methodLabel(k))+"</button>").join("") + "</div>";
+  }
+  if (!bs.length) html += '<div class="empty"><p>Nessuna estrazione registrata per questo caffè.</p><button class="btn primary" data-act="new-brew">Registra la prima</button></div>';
+  else html += shown.map(b => brewCard(b, c)).join("");
+  html += "</section>";
+  app.innerHTML = html;
+}
+
+/* ---------- click globali ---------- */
+app.addEventListener("click", e => {
+  const el = e.target.closest("[data-open],[data-act],[data-brew],[data-filter]");
+  if (!el) return;
+  const id = currentId();
+  if (el.dataset.open){ S.filter = "all"; go(el.dataset.open); window.scrollTo(0,0); return; }
+  if (el.dataset.filter){ S.filter = el.dataset.filter; render(); return; }
+  if (el.dataset.brew){ const b = S.brews.find(x => x.id === el.dataset.brew); if (b) brewSheet(S.coffees.get(b.coffeeId), b); return; }
+  const act = el.dataset.act;
+  if (act === "home") go(null);
+  else if (act === "new-coffee") coffeeSheet(null);
+  else if (act === "edit-coffee" && id) coffeeSheet(S.coffees.get(id));
+  else if (act === "new-brew" && id) brewSheet(S.coffees.get(id), null);
+  else if (act === "toggle-finished" && id) toggleFinished(S.coffees.get(id));
+  else if (act === "export") exportBackup(el);
+  else if (act === "import") importBackup();
+  else if (act === "logout") logout();
+});
+
+async function toggleFinished(c){
+  const finished = !c.finished;
+  try {
+    await retryOnce(() => db.collection("coffees").doc(c.id).update({finished, finishedAt: finished ? new Date().toISOString() : null}));
+    toast(finished ? "Spostato tra i terminati" : "Rimesso in dispensa");
+  } catch(e){ toast(errMsg(e)); }
+}
+
+/* ---------- sheet generico ---------- */
+function openSheet(title, inner, cls){
+  const ov = document.createElement("div");
+  ov.className = "overlay" + (cls ? " " + cls : "");
+  ov.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="sheet-head"><h2>'+esc(title)+'</h2><button class="btn ghost" data-close>Chiudi</button></div>'+inner+"</div>";
+  document.body.appendChild(ov);
+  document.body.style.overflow = "hidden";
+  const close = () => { ov.remove(); if (!document.querySelector(".overlay")) document.body.style.overflow = ""; };
+  ov.addEventListener("click", e => { if (e.target === ov || e.target.closest("[data-close]")) close(); });
+  ov.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  return {el: ov, close};
+}
+function confirmBox(text, okLabel){
+  return new Promise(res => {
+    const s = openSheet("Conferma", '<p style="margin:0">'+esc(text)+'</p><div class="form-foot"><button class="btn" data-no>Annulla</button><button class="btn primary" data-yes style="background:var(--danger);border-color:var(--danger)">'+esc(okLabel)+"</button></div>", "confirm");
+    s.el.querySelector("[data-no]").onclick = () => { s.close(); res(false); };
+    s.el.querySelector("[data-yes]").onclick = () => { s.close(); res(true); };
+    s.el.querySelector("[data-close]").addEventListener("click", () => res(false));
+  });
+}
+
+/* ---------- foto: ridimensiona e comprimi ---------- */
+function compress(file, max = 1400, q = 0.82){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
+      const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      cv.toBlob(b => b ? resolve(b) : reject(new Error("toBlob")), "image/jpeg", q);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("img")); };
+    img.src = url;
+  });
+}
+
+/* ---------- form caffè ---------- */
+function coffeeSheet(c){
+  const isNew = !c; c = c || {};
+  const v = k => esc(c[k] ?? "");
+  const photoBlock = assets
+    ? '<label class="photo-pick" for="cf-photo">' + (c.photo ? '<img src="'+photoUrl(c.photo)+'" alt="">' : '<span>'+beanSvg+'<br>Aggiungi la foto della confezione</span>') +
+      '<input type="file" id="cf-photo" accept="image/*"></label>' + (c.photo ? '<button type="button" class="btn ghost small" id="cf-rmphoto">Rimuovi foto</button>' : "")
+    : "";
+  const inner = '<form id="cf" novalidate>' + photoBlock +
+    '<div class="field"><label for="cf-name">Nome del caffè *</label><input type="text" id="cf-name" required value="'+v("name")+'" placeholder="es. Etiopia Guji Hambela"></div>' +
+    '<div class="field"><label for="cf-roaster">Torrefazione</label><input type="text" id="cf-roaster" value="'+v("roaster")+'"></div>' +
+    '<div class="grid2">' +
+      '<div class="field"><label for="cf-origin">Origine</label><input type="text" id="cf-origin" value="'+v("origin")+'" placeholder="Paese, regione"></div>' +
+      '<div class="field"><label for="cf-variety">Varietà</label><input type="text" id="cf-variety" value="'+v("variety")+'" placeholder="es. Heirloom, Gesha"></div>' +
+      '<div class="field"><label for="cf-process">Processo</label><input type="text" id="cf-process" list="dl-process" value="'+v("process")+'"><datalist id="dl-process">'+PROCESSES.map(p=>'<option value="'+p+'">').join("")+'</datalist></div>' +
+      '<div class="field"><label for="cf-profile">Profilo di tostatura</label><select id="cf-profile">'+["","Filtro","Espresso","Omni"].map(o=>'<option'+(c.profile===o?" selected":"")+'>'+o+"</option>").join("")+"</select></div>" +
+      '<div class="field"><label for="cf-roast">Data di tostatura</label><input type="date" id="cf-roast" value="'+v("roastDate")+'"></div>' +
+      '<div class="field"><label for="cf-weight">Peso confezione</label><div class="unitwrap"><input class="numin" type="text" inputmode="decimal" id="cf-weight" value="'+esc(c.weight!=null?fmtNum(c.weight):"")+'"><span class="unit">g</span></div></div>' +
+      '<div class="field"><label for="cf-price">Prezzo</label><div class="unitwrap"><input class="numin" type="text" inputmode="decimal" id="cf-price" value="'+esc(c.price!=null?fmtNum(c.price):"")+'"><span class="unit">€</span></div></div>' +
+    "</div>" +
+    '<div class="field"><label for="cf-tasting">Note di degustazione dichiarate</label><input type="text" id="cf-tasting" value="'+v("tasting")+'" placeholder="es. pesca, gelsomino, bergamotto"></div>' +
+    '<div class="form-foot">' + (isNew ? "<span></span>" : '<button type="button" class="btn danger" id="cf-del">Elimina caffè</button>') +
+    '<button type="submit" class="btn primary" id="cf-save">'+(isNew ? "Aggiungi" : "Salva")+"</button></div></form>";
+  const s = openSheet(isNew ? "Nuovo caffè" : "Modifica caffè", inner);
+  const $ = sel => s.el.querySelector(sel);
+  let pendingFile = null, removePhoto = false;
+  const fileIn = $("#cf-photo");
+  if (fileIn) fileIn.addEventListener("change", () => {
+    const f = fileIn.files && fileIn.files[0]; if (!f) return;
+    pendingFile = f; removePhoto = false;
+    const pick = $(".photo-pick"); const old = pick.querySelector("img, span"); if (old) old.remove();
+    const im = document.createElement("img"); im.alt = ""; im.src = URL.createObjectURL(f); pick.insertBefore(im, fileIn);
+  });
+  const rm = $("#cf-rmphoto");
+  if (rm) rm.addEventListener("click", () => { removePhoto = true; pendingFile = null; const pick = $(".photo-pick"); const im = pick.querySelector("img"); if (im) im.remove(); const sp = document.createElement("span"); sp.innerHTML = beanSvg + "<br>Aggiungi la foto della confezione"; pick.insertBefore(sp, fileIn); rm.remove(); });
+  if (isNew) setTimeout(() => $("#cf-name").focus(), 50);
+
+  const del = $("#cf-del");
+  if (del) del.addEventListener("click", async () => {
+    const n = brewsOf(c.id).length;
+    if (!(await confirmBox("Eliminare “"+c.name+"”" + (n ? " e le sue "+n+" estrazioni" : "") + "? Non si può annullare.", "Elimina"))) return;
+    try {
+      for (const b of brewsOf(c.id)) await retryOnce(() => db.collection("brews").doc(b.id).delete());
+      await retryOnce(() => db.collection("coffees").doc(c.id).delete());
+      if (c.photo && assets) assets.delete(c.photo).catch(() => {});
+      s.close(); go(null); toast("Caffè eliminato");
+    } catch(e){ toast(errMsg(e)); }
+  });
+
+  $("#cf").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("#cf-name").value.trim();
+    if (!name){ $("#cf-name").focus(); toast("Scrivi il nome del caffè"); return; }
+    const btn = $("#cf-save"); btn.disabled = true; btn.textContent = pendingFile ? "Carico la foto…" : "Salvo…";
+    try {
+      let photo = removePhoto ? null : (c.photo || null);
+      const oldPhoto = c.photo || null;
+      if (pendingFile && assets){
+        let blob; try { blob = await compress(pendingFile); } catch { blob = pendingFile; }
+        const up = await retryOnce(() => assets.upload(blob, {type: blob.type && /^image\/(jpeg|png|webp|gif)$/.test(blob.type) ? blob.type : "image/jpeg"}));
+        photo = up.id;
+      }
+      const data = {
+        name, roaster:$("#cf-roaster").value.trim(), origin:$("#cf-origin").value.trim(), variety:$("#cf-variety").value.trim(),
+        process:$("#cf-process").value.trim(), profile:$("#cf-profile").value, roastDate:$("#cf-roast").value || "",
+        weight:numParse($("#cf-weight").value), price:numParse($("#cf-price").value), tasting:$("#cf-tasting").value.trim(),
+        photo, finished: !!c.finished, finishedAt: c.finishedAt || null, createdAt: c.createdAt || new Date().toISOString(),
+      };
+      const id = c.id || uid("c");
+      await retryOnce(() => db.collection("coffees").doc(id).set(data));
+      if (oldPhoto && oldPhoto !== photo && assets) assets.delete(oldPhoto).catch(() => {});
+      s.close();
+      if (isNew) go(id);
+      toast(isNew ? "Caffè aggiunto" : "Modifiche salvate");
+    } catch(err){ btn.disabled = false; btn.textContent = isNew ? "Aggiungi" : "Salva"; toast(errMsg(err)); }
+  });
+}
+
+/* ---------- form estrazione ---------- */
+const snap = (v, min, max, step) => { const n = Math.round((Math.min(max, Math.max(min, v)) - min) / step) * step + min; return Math.round(n * 100) / 100; };
+function grindRange(g){ return GRINDERS[g] || GRINDERS[DEFAULT_GRINDER]; }
+function defaultGrind(method, grinder, from){
+  const m = METHODS[method], G = grindRange(grinder);
+  if (m && m.grind && m.grind[grinder] != null) return m.grind[grinder];
+  if (from && from.value != null && GRINDERS[from.grinder]){
+    const F = GRINDERS[from.grinder];
+    return snap(from.value / F.max * G.max, G.min, G.max, G.step);
+  }
+  return snap(G.max / 2, G.min, G.max, G.step);
+}
+function methodDefaults(method){
+  const m = METHODS[method];
+  const v = {...m.defaults};
+  v.grinder = m.grinder || DEFAULT_GRINDER;
+  v.grind = defaultGrind(method, v.grinder);
+  if (m.bloomAuto) v.bloomWater = Math.round(v.dose * m.bloomAuto);
+  return v;
+}
+function valueOut(k, v, vals){
+  const f = FIELDS[k];
+  if (k === "grind") return fmtNum(v);
+  if (f.dur) return v ? durFmt(v) : "0 s";
+  return fmtNum(v) + (f.unit ? " " + f.unit : "");
+}
+function controlHtml(k, vals){
+  const f = FIELDS[k], v = vals[k], id = "bf-" + k;
+  if (f.type === "choice"){
+    return '<div class="field"><span class="flabel">'+f.label+'</span><div class="seg" data-k="'+k+'" role="radiogroup" aria-label="'+f.label+'">' +
+      f.options.map(o => '<button type="button" role="radio" data-v="'+esc(o)+'" aria-checked="'+(v===o)+'">'+esc(o)+"</button>").join("") + "</div></div>";
+  }
+  if (f.type === "bool"){
+    return '<div class="field"><span class="flabel">'+f.label+'</span><div class="seg" data-k="'+k+'" data-bool="1" role="radiogroup" aria-label="'+f.label+'">' +
+      '<button type="button" role="radio" data-v="1" aria-checked="'+(v===true)+'">Sì</button><button type="button" role="radio" data-v="0" aria-checked="'+(v===false)+'">No</button></div></div>';
+  }
+  let min = f.min, max = f.max, step = f.step, head = f.label, extra = "";
+  if (f.type === "grind"){
+    const G = grindRange(vals.grinder);
+    min = G.min; max = G.max; step = G.step;
+    extra = '<div class="seg small" data-k="grinder" role="radiogroup" aria-label="Macinino">' +
+      Object.entries(GRINDERS).map(([gk,g]) => '<button type="button" role="radio" data-v="'+gk+'" aria-checked="'+(vals.grinder===gk)+'">'+g.label+"</button>").join("") + "</div>";
+  }
+  const val = v == null ? min : v;
+  const mid = f.type === "grind" ? '<div class="scale"><span>'+fmtNum(min)+' fine</span><span>'+fmtNum(max)+' grossa</span></div>' : "";
+  return '<div class="field sl" data-k="'+k+'">' +
+    '<div class="sl-head"><label for="'+id+'">'+head+'</label><output class="num" id="'+id+'-out">'+valueOut(k, val, vals)+"</output></div>" + extra +
+    '<div class="sl-row"><button type="button" class="step" data-d="-1" aria-label="Diminuisci '+esc(head)+'">−</button>' +
+    '<input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'">' +
+    '<button type="button" class="step" data-d="1" aria-label="Aumenta '+esc(head)+'">+</button></div>' + mid + "</div>";
+}
+
+function brewSheet(coffee, b){
+  if (!coffee) return;
+  const isNew = !b;
+  const lastMethod = (brewsOf(coffee.id).find(x => METHODS[x.method]) || S.brews.find(x => METHODS[x.method]) || {}).method || "espressoClassico";
+  let method = b ? b.method : lastMethod;
+  let rating = b ? (b.rating || 0) : 0;
+  let vals = b ? {...(b.params || {})} : methodDefaults(method);
+  if (b && vals.grind != null && !vals.grinder) vals.grinder = DEFAULT_GRINDER;
+  let bloomLinked = isNew;
+  const methodKeys = Object.keys(METHODS).concat(METHODS[method] ? [] : [method]);
+
+  const inner = '<form id="bf" novalidate>' +
+    '<p class="hint" style="margin-top:-8px">'+esc(coffee.name)+(coffee.roaster?" · "+esc(coffee.roaster):"")+"</p>" +
+    '<div class="field"><span class="flabel">Metodo</span><div class="chips" role="radiogroup" id="bf-methods">' +
+      methodKeys.map(k => '<button type="button" class="chip" role="radio" data-m="'+k+'" aria-pressed="'+(k===method)+'" aria-checked="'+(k===method)+'">'+esc(methodLabel(k))+"</button>").join("") +
+    "</div></div>" +
+    '<div class="field"><label for="bf-at">Data e ora</label><input type="datetime-local" id="bf-at" value="'+(b ? localDT(new Date(b.at)) : localDT())+'"></div>' +
+    '<div class="prefill" id="bf-prefill"></div>' +
+    '<div class="controls" id="bf-fields"></div>' +
+    '<p class="calc" id="bf-calc"></p>' +
+    (coffee.tasting ? '<div class="declared"><span class="flabel">Note dichiarate in busta</span><p>'+esc(coffee.tasting)+'</p></div>' : "") +
+    '<div class="field"><span class="flabel">Voto</span><div class="rating" id="bf-rating">' + [1,2,3,4,5].map(i => '<button type="button" data-r="'+i+'" aria-label="'+i+' su 5">★</button>').join("") + "</div></div>" +
+    '<div class="field"><label for="bf-notes">Com\'è uscito</label><textarea id="bf-notes" placeholder="Gusto, corpo, acidità, difetti, cosa cambiare la prossima volta…">'+esc(b?.notes||"")+"</textarea></div>" +
+    '<div class="form-foot">' + (isNew ? "<span></span>" : '<button type="button" class="btn danger" id="bf-del">Elimina</button>') +
+    '<button type="submit" class="btn primary" id="bf-save">'+(isNew?"Salva estrazione":"Salva modifiche")+"</button></div></form>";
+  const s = openSheet(isNew ? "Nuova estrazione" : "Modifica estrazione", inner);
+  const $ = sel => s.el.querySelector(sel);
+
+  function fieldsOf(m){ return METHODS[m] ? METHODS[m].fields : Object.keys(vals).filter(k => k !== "grinder" && FIELDS[k]); }
+  function readParams(){
+    const p = {};
+    for (const k of fieldsOf(method)){ if (vals[k] != null && vals[k] !== "") p[k] = vals[k]; }
+    if (p.grind != null) p.grinder = vals.grinder || DEFAULT_GRINDER;
+    return p;
+  }
+  function updateCalc(){
+    const p = readParams(); const bits = [];
+    const r = ratioText(method, p); if (r) bits.push("Rapporto <b class=\"num\">"+r+"</b>");
+    if (r && /^espresso/.test(method) && p.yield != null) bits.push("Resa <b class=\"num\">"+fmtNum(p.yield)+" g</b>");
+    const dr = METHODS[method]?.ratio; if (r && dr && r !== "1:" + fmtNum(dr)) bits.push("predefinito 1:" + fmtNum(dr));
+    if (p.bypass) bits.push("In infusione <b class=\"num\">"+fmtNum(p.water - p.bypass)+" g</b>");
+    if (coffee.roastDate){ const a = daysBetween(coffee.roastDate, $("#bf-at").value); if (a != null && a >= 0) bits.push("<b class=\"num\">"+a+"</b> gg dalla tostatura"); }
+    $("#bf-calc").innerHTML = bits.join(" · ");
+  }
+  function drawPrefill(){
+    const box = $("#bf-prefill");
+    const last = isNew && METHODS[method] ? (brewsOf(coffee.id).find(x => x.method === method) || S.brews.find(x => x.method === method)) : null;
+    box.innerHTML = last
+      ? '<button type="button" class="btn small" id="bf-uselast">Usa i valori dell\'ultima '+esc(methodLabel(method))+'</button><span class="hint">'+(last.coffeeId === coffee.id ? "questo caffè" : "altro caffè")+", "+fmtDate(last.at)+"</span>"
+      : "";
+    const btn = $("#bf-uselast");
+    if (btn) btn.onclick = () => { vals = {...methodDefaults(method), ...(last.params || {})}; if (vals.grind != null && !last.params?.grinder) vals.grinder = DEFAULT_GRINDER; bloomLinked = false; drawFields(); toast("Valori dell'ultima estrazione caricati"); };
+  }
+  function drawFields(){
+    $("#bf-fields").innerHTML = fieldsOf(method).map(k => FIELDS[k] && FIELDS[k].type ? controlHtml(k, vals) : "").join("");
+    updateCalc();
+  }
+  function setVal(k, v, fromInput){
+    vals[k] = v;
+    const out = $("#bf-" + k + "-out"); if (out) out.textContent = valueOut(k, v, vals);
+    if (!fromInput){ const r = $("#bf-" + k); if (r) r.value = v; }
+    if (k === "dose" && bloomLinked && METHODS[method]?.bloomAuto && fieldsOf(method).includes("bloomWater")){
+      setVal("bloomWater", Math.min(150, Math.round(v * METHODS[method].bloomAuto)));
+    }
+    if (k === "dose" && METHODS[method]?.ratio){
+      const ok = fieldsOf(method).includes("yield") ? "yield" : "water", F = FIELDS[ok];
+      if (fieldsOf(method).includes(ok)) setVal(ok, snap(v * METHODS[method].ratio, F.min, F.max, F.step));
+    }
+    if (k === "bloomWater" && fromInput) bloomLinked = false;
+    updateCalc();
+  }
+  drawPrefill(); drawFields();
+
+  const fieldsEl = $("#bf-fields");
+  fieldsEl.addEventListener("input", e => {
+    const r = e.target; if (r.type !== "range") return;
+    const k = r.closest("[data-k]").dataset.k, f = FIELDS[k];
+    if (f && f.slideStep){ const v = snap(Number(r.value), f.min, f.max, f.slideStep); if (v !== vals[k]) setVal(k, v); else r.value = v; return; }
+    setVal(k, Number(r.value), true);
+  });
+  fieldsEl.addEventListener("click", e => {
+    const st = e.target.closest(".step");
+    if (st){
+      const wrap = st.closest("[data-k]"), k = wrap.dataset.k, r = wrap.querySelector("input[type=range]");
+      const min = Number(r.min), max = Number(r.max), step = Number(r.step);
+      const nv = snap((vals[k] == null ? min : vals[k]) + Number(st.dataset.d) * step, min, max, step);
+      if (k === "bloomWater") bloomLinked = false;
+      setVal(k, nv); return;
+    }
+    const opt = e.target.closest(".seg [data-v]");
+    if (opt){
+      const seg = opt.closest(".seg"), k = seg.dataset.k;
+      if (k === "grinder"){
+        if (vals.grinder === opt.dataset.v) return;
+        const from = {grinder: vals.grinder, value: vals.grind};
+        vals.grinder = opt.dataset.v;
+        vals.grind = defaultGrind(method, vals.grinder, from);
+        drawFields(); return;
+      }
+      let v = seg.dataset.bool ? opt.dataset.v === "1" : opt.dataset.v;
+      if (!seg.dataset.bool && vals[k] === v) v = null;
+      vals[k] = v;
+      seg.querySelectorAll("[data-v]").forEach(x => x.setAttribute("aria-checked", String(seg.dataset.bool ? (x.dataset.v === "1") === v : x.dataset.v === v)));
+      updateCalc();
+    }
+  });
+  $("#bf-at").addEventListener("change", updateCalc);
+  $("#bf-methods").addEventListener("click", e => {
+    const ch = e.target.closest("[data-m]"); if (!ch || ch.dataset.m === method) return;
+    const prev = vals; method = ch.dataset.m;
+    s.el.querySelectorAll("#bf-methods [data-m]").forEach(x => { const on = x.dataset.m === method; x.setAttribute("aria-pressed", on); x.setAttribute("aria-checked", on); });
+    if (METHODS[method]){
+      vals = methodDefaults(method);
+      if (!isNew){ for (const k of fieldsOf(method)) if (prev[k] != null && k !== "grind") vals[k] = prev[k]; }
+      bloomLinked = isNew;
+    }
+    drawPrefill(); drawFields();
+  });
+  const paintRating = () => s.el.querySelectorAll("#bf-rating [data-r]").forEach(x => x.classList.toggle("on", Number(x.dataset.r) <= rating));
+  paintRating();
+  $("#bf-rating").addEventListener("click", e => { const r = e.target.closest("[data-r]"); if (!r) return; const n = Number(r.dataset.r); rating = rating === n ? 0 : n; paintRating(); });
+
+  const del = $("#bf-del");
+  if (del) del.addEventListener("click", async () => {
+    if (!(await confirmBox("Eliminare questa estrazione?", "Elimina"))) return;
+    try { await retryOnce(() => db.collection("brews").doc(b.id).delete()); s.close(); toast("Estrazione eliminata"); }
+    catch(e){ toast(errMsg(e)); }
+  });
+
+  $("#bf").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = $("#bf-save"); btn.disabled = true; btn.textContent = "Salvo…";
+    const atVal = $("#bf-at").value; const at = atVal ? new Date(atVal) : new Date();
+    const data = {
+      coffeeId: coffee.id, method, at: (isNaN(at) ? new Date() : at).toISOString(),
+      params: readParams(), rating, notes: $("#bf-notes").value.trim(),
+      createdAt: b?.createdAt || new Date().toISOString(),
+    };
+    try {
+      const id = b?.id || uid("b");
+      await retryOnce(() => db.collection("brews").doc(id).set(data));
+      s.close(); toast(isNew ? "Estrazione salvata" : "Modifiche salvate");
+    } catch(err){ btn.disabled = false; btn.textContent = isNew?"Salva estrazione":"Salva modifiche"; toast(errMsg(err)); }
+  });
+}
+
+/* ---------- backup ---------- */
+const blobToDataURL = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+async function buildBackup(){
+  const coffees = [];
+  for (const c of S.coffees.values()){
+    const o = {...c};
+    if (c.photo){ try { const r = await fetch(photoUrl(c.photo)); if (r.ok) o.photoData = await blobToDataURL(await r.blob()); } catch {} }
+    coffees.push(o);
+  }
+  return JSON.stringify({app:"diario-caffe", version:1, exportedAt:new Date().toISOString(), coffees, brews:S.brews});
+}
+const backupName = () => "diario-caffe-backup-" + new Date().toISOString().slice(0,10) + ".json";
+async function withBusy(el, label, fn){ const old = el ? el.textContent : ""; if (el){ el.disabled = true; el.textContent = label; } try { return await fn(); } finally { if (el){ el.disabled = false; el.textContent = old; } } }
+
+/* ---------- Supabase: archivio, foto, accesso ---------- */
+let sb = null, session = null;
+const CACHE_KEY = "diario-cache-v1";
+
+function wrapErr(error){
+  const m = String((error && error.message) || "");
+  const st = error && (error.status || error.statusCode);
+  if (!navigator.onLine || /fetch|network|load failed/i.test(m)) return {code:"unavailable", message:m};
+  if (st == 401 || st == 403 || (error && error.code === "42501")) return {code:"invalid_argument", message:m};
+  if (st == 413) return {code:"too_large", message:m};
+  return {code:"error", message:m};
+}
+const sortBrews = () => S.brews.sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+let cacheTimer = null;
+function saveCache(){
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(() => {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({u: session && session.user.id, coffees: [...S.coffees.values()], brews: S.brews})); } catch {}
+  }, 300);
+}
+function loadCache(){
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    if (!c || !session || c.u !== session.user.id) return false;
+    S.coffees = new Map(c.coffees.map(x => [x.id, x])); S.brews = c.brews; sortBrews();
+    S.loaded.c = S.loaded.b = true; return true;
+  } catch { return false; }
+}
+function applyRow(table, id, data){
+  if (table === "coffees"){ if (data) S.coffees.set(id, {id, ...data}); else S.coffees.delete(id); }
+  else { S.brews = S.brews.filter(b => b.id !== id); if (data) S.brews.push({id, ...data}); sortBrews(); }
+  saveCache(); render();
+}
+function makeDb(){
+  return { collection(table){ return { doc(id){ return {
+    async set(data){
+      const row = {id, data, updated_at: new Date().toISOString()};
+      if (table === "brews") row.coffee_id = data.coffeeId;
+      const {error} = await sb.from(table).upsert(row);
+      if (error) throw wrapErr(error);
+      applyRow(table, id, data);
+    },
+    async update(part){
+      const cur = table === "coffees" ? S.coffees.get(id) : S.brews.find(b => b.id === id);
+      if (!cur) throw {code:"invalid_argument"};
+      const {id: _ignored, ...rest} = cur;
+      await this.set({...rest, ...part});
+    },
+    async delete(){
+      const {error} = await sb.from(table).delete().eq("id", id);
+      if (error) throw wrapErr(error);
+      applyRow(table, id, null);
+    },
+  }; } }; } };
+}
+function makeAssets(){
+  return {
+    async upload(blob, opts){
+      const type = (opts && opts.type) || blob.type || "image/jpeg";
+      const ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : type === "image/gif" ? "gif" : "jpg";
+      const path = session.user.id + "/" + uid("p") + "." + ext;
+      const {error} = await sb.storage.from("photos").upload(path, blob, {contentType: type, cacheControl: "31536000", upsert: false});
+      if (error) throw wrapErr(error);
+      return {id: path};
+    },
+    async delete(path){ if (path && path.includes("/")) await sb.storage.from("photos").remove([path]); },
+  };
+}
+async function fetchAll(table){
+  const out = [];
+  for (let from = 0; ; from += 1000){
+    const {data, error} = await sb.from(table).select("id,data").range(from, from + 999);
+    if (error) throw wrapErr(error);
+    out.push(...data);
+    if (data.length < 1000) break;
+  }
+  return out;
+}
+let refreshing = false;
+async function refresh(){
+  if (refreshing) return; refreshing = true;
+  try {
+    const [c, b] = await Promise.all([fetchAll("coffees"), fetchAll("brews")]);
+    S.coffees = new Map(c.map(r => [r.id, {id: r.id, ...(r.data || {})}]));
+    S.brews = b.map(r => ({id: r.id, ...(r.data || {})})); sortBrews();
+    S.loaded.c = S.loaded.b = true; S.offline = false; S.error = null;
+    saveCache();
+  } catch(e){
+    S.offline = true;
+    if (!S.loaded.c) S.error = "Non riesco a raggiungere l'archivio. Controlla la connessione e riapri l'app.";
+  } finally { refreshing = false; render(); }
+}
+let channel = null;
+function subscribe(){
+  if (channel) return;
+  const onChange = table => p => {
+    if (p.eventType === "DELETE"){ if (p.old && p.old.id) applyRow(table, p.old.id, null); }
+    else if (p.new && p.new.id) applyRow(table, p.new.id, p.new.data);
+  };
+  channel = sb.channel("diario")
+    .on("postgres_changes", {event:"*", schema:"public", table:"coffees"}, onChange("coffees"))
+    .on("postgres_changes", {event:"*", schema:"public", table:"brews"}, onChange("brews"))
+    .subscribe();
+}
+async function startData(){
+  S.needLogin = false;
+  db = makeDb(); assets = makeAssets();
+  loadCache(); render();
+  await refresh();
+  subscribe();
+}
+
+/* ---------- login ---------- */
+function renderLogin(){
+  app.innerHTML = '<header class="top"><div><h1>Diario caffè</h1><p>Accedi per vedere il tuo diario su tutti i dispositivi.</p></div></header>' +
+    '<form class="login" id="login" novalidate>' +
+    '<div class="field"><label for="lg-email">Email</label><input type="text" inputmode="email" autocomplete="username" autocapitalize="off" id="lg-email"></div>' +
+    '<div class="field"><label for="lg-pass">Password</label><input type="password" autocomplete="current-password" id="lg-pass" style="width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px"></div>' +
+    '<p class="err" id="lg-err" hidden></p>' +
+    '<button class="btn primary" type="submit" id="lg-go" style="align-self:flex-start">Accedi</button></form>';
+  const f = document.getElementById("login");
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    const err = document.getElementById("lg-err"), btn = document.getElementById("lg-go");
+    const email = document.getElementById("lg-email").value.trim(), password = document.getElementById("lg-pass").value;
+    if (!email || !password){ err.hidden = false; err.textContent = "Inserisci email e password."; return; }
+    btn.disabled = true; btn.textContent = "Accesso…"; err.hidden = true;
+    const {data, error} = await sb.auth.signInWithPassword({email, password});
+    if (error){
+      btn.disabled = false; btn.textContent = "Accedi"; err.hidden = false;
+      err.textContent = /invalid/i.test(error.message) ? "Email o password non corrette." : "Accesso non riuscito: controlla la connessione e riprova.";
+      return;
+    }
+    session = data.session; startData();
+  });
+}
+async function logout(){
+  if (!(await confirmBox("Uscire dal diario su questo dispositivo? I dati restano salvati online.", "Esci"))) return;
+  try { await sb.auth.signOut(); } catch {}
+  try { localStorage.removeItem(CACHE_KEY); } catch {}
+  if (channel){ sb.removeChannel(channel); channel = null; }
+  session = null; db = null; S.coffees = new Map(); S.brews = []; S.loaded = {c:false, b:false}; S.needLogin = true;
+  go(null);
+}
+
+/* ---------- backup: esporta / importa ---------- */
+function footerHtml(){
+  return '<footer class="foot"><button class="btn" data-act="export">Esporta backup</button><button class="btn" data-act="import">Importa backup</button><button class="btn" data-act="logout">Esci</button>' +
+    (session ? '<span class="who">Accesso come ' + esc(session.user.email || "") + "</span>" : "") + "</footer>";
+}
+async function exportBackup(el){
+  await withBusy(el, "Preparo il file…", async () => {
+    try {
+      const json = await buildBackup(), name = backupName();
+      const file = new File([json], name, {type: "application/json"});
+      if (navigator.canShare && navigator.canShare({files: [file]})){
+        try { await navigator.share({files: [file], title: name}); } catch(e){ if (e && e.name === "AbortError") return; throw e; }
+      } else {
+        const url = URL.createObjectURL(file), a = document.createElement("a");
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+    } catch { toast("Esportazione non riuscita. Riprova."); }
+  });
+}
+function importBackup(){
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".json,application/json";
+  inp.addEventListener("change", async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    let data;
+    try { data = JSON.parse(await f.text()); } catch { toast("Il file non è un backup valido."); return; }
+    if (!data || data.app !== "diario-caffe" || !Array.isArray(data.coffees) || !Array.isArray(data.brews)){ toast("Il file non è un backup del Diario caffè."); return; }
+    if (!(await confirmBox("Importare " + data.coffees.length + " caffè e " + data.brews.length + " estrazioni? Se un elemento è già presente viene sostituito dalla versione del file.", "Importa"))) return;
+    toast("Importazione in corso…");
+    try {
+      const now = new Date().toISOString(), coffeeRows = [];
+      for (const c of data.coffees){
+        if (!c || !c.id) continue;
+        const {id, photoData, ...rest} = c;
+        let photo = rest.photo && String(rest.photo).includes("/") ? rest.photo : null;
+        if (photoData){
+          try { const blob = await (await fetch(photoData)).blob(); photo = (await retryOnce(() => assets.upload(blob, {type: blob.type || "image/jpeg"}))).id; }
+          catch {}
+        }
+        coffeeRows.push({id: String(id), data: {...rest, photo}, updated_at: now});
+      }
+      const brewRows = data.brews.filter(b => b && b.id).map(({id, ...rest}) => ({id: String(id), coffee_id: String(rest.coffeeId || ""), data: rest, updated_at: now}));
+      for (let i = 0; i < coffeeRows.length; i += 200){ const {error} = await sb.from("coffees").upsert(coffeeRows.slice(i, i + 200)); if (error) throw wrapErr(error); }
+      for (let i = 0; i < brewRows.length; i += 200){ const {error} = await sb.from("brews").upsert(brewRows.slice(i, i + 200)); if (error) throw wrapErr(error); }
+      await refresh();
+      toast("Importati " + coffeeRows.length + " caffè e " + brewRows.length + " estrazioni");
+    } catch(e){ toast(errMsg(e)); }
+  });
+  inp.click();
+}
+
+/* ---------- avvio ---------- */
+if ("serviceWorker" in navigator && location.protocol === "https:"){
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && db) refresh(); });
+window.addEventListener("online", () => { if (db) refresh(); });
+window.addEventListener("offline", () => { if (db){ S.offline = true; render(); } });
+render();
+(async () => {
+  if (!CFG.supabaseUrl || !CFG.supabaseKey || !window.supabase){
+    S.error = "Configurazione mancante: inserisci l'indirizzo e la chiave di Supabase nel file config.js.";
+    render(); return;
+  }
+  sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth: {persistSession: true, autoRefreshToken: true}});
+  const {data} = await sb.auth.getSession();
+  session = data && data.session;
+  sb.auth.onAuthStateChange((_evt, s) => { if (s) session = s; });
+  if (!session){ S.needLogin = true; render(); return; }
+  startData();
+})();
+})();
+</script>
+</body>
+</html>
