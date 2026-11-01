@@ -190,6 +190,8 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
 .foot .who{width:100%;text-align:center;font-size:13px;color:var(--muted)}
 .login{display:flex;flex-direction:column;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
 .login .err{color:var(--danger);margin:0;font-size:14px}
+.nudge{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--crema);border-radius:12px;padding:10px 12px;font-size:14px}
+.nudge .btn{padding:6px 12px;font-size:14px}
 .offline{font-size:13px;color:var(--crema);font-weight:500}
 .notice{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
 .notice p{margin:0}
@@ -374,7 +376,7 @@ function renderLibrary(){
     ? active.length + (active.length === 1 ? " caffè in dispensa" : " caffè in dispensa") + " · " + recent + (recent === 1 ? " estrazione" : " estrazioni") + " negli ultimi 30 giorni"
     : "La tua libreria di caffè specialty";
   let html = '<header class="top"><div><h1>Diario caffè</h1><p>'+summary+'</p>' + (S.offline ? '<p class="offline">Offline: vedi i dati dell\'ultima sincronizzazione. Le modifiche si salvano solo con la connessione.</p>' : "") + '</div>' +
-    '<button class="btn primary" data-act="new-coffee">+ Caffè</button></header>';
+    '<button class="btn primary" data-act="new-coffee">+ Caffè</button></header>' + nudgeHtml(all.length);
   html += '<section class="list" aria-label="In dispensa">';
   if (!active.length){
     html += '<div class="empty"><p>' + (all.length ? "Nessun caffè in dispensa: tutti terminati." : "Aggiungi il primo caffè con la foto della confezione, poi registra le estrazioni.") +
@@ -912,6 +914,7 @@ function subscribe(){
 }
 async function startData(){
   S.needLogin = false;
+  sb.auth.getUser().then(({data}) => { if (data && data.user && session){ session = {...session, user: data.user}; render(); } }).catch(() => {});
   db = makeDb(); assets = makeAssets();
   loadCache(); render();
   await refresh();
@@ -952,9 +955,28 @@ async function logout(){
 }
 
 /* ---------- backup: esporta / importa ---------- */
+const BACKUP_EVERY_DAYS = 14;
+const lastBackup = () => (session && session.user && session.user.user_metadata && session.user.user_metadata.lastBackup) || null;
+function nudgeHtml(count){
+  if (!count || !session) return "";
+  const lb = lastBackup();
+  const days = lb ? daysBetween(lb, new Date()) : null;
+  if (days != null && days < BACKUP_EVERY_DAYS) return "";
+  const txt = lb ? "Ultimo backup " + (days === 1 ? "ieri" : days + " giorni fa") : "Non hai ancora fatto un backup";
+  return '<div class="nudge" role="status"><span>' + txt + '. Salvane una copia su iCloud Drive.</span><button class="btn" data-act="export">Esporta ora</button></div>';
+}
+async function recordBackup(){
+  const at = new Date().toISOString();
+  try {
+    const {data, error} = await sb.auth.updateUser({data: {lastBackup: at}});
+    if (!error && data && data.user && session) session = {...session, user: data.user};
+  } catch {}
+  if (session && session.user){ session.user.user_metadata = {...(session.user.user_metadata || {}), lastBackup: at}; }
+  render();
+}
 function footerHtml(){
   return '<footer class="foot"><button class="btn" data-act="export">Esporta backup</button><button class="btn" data-act="import">Importa backup</button><button class="btn" data-act="logout">Esci</button>' +
-    (session ? '<span class="who">Accesso come ' + esc(session.user.email || "") + "</span>" : "") + "</footer>";
+    (session ? '<span class="who">Accesso come ' + esc(session.user.email || "") + (lastBackup() ? " · ultimo backup " + fmtDate(lastBackup()) : "") + "</span>" : "") + "</footer>";
 }
 async function exportBackup(el){
   await withBusy(el, "Preparo il file…", async () => {
@@ -963,10 +985,12 @@ async function exportBackup(el){
       const file = new File([json], name, {type: "application/json"});
       if (navigator.canShare && navigator.canShare({files: [file]})){
         try { await navigator.share({files: [file], title: name}); } catch(e){ if (e && e.name === "AbortError") return; throw e; }
+        await recordBackup(); toast("Backup pronto");
       } else {
         const url = URL.createObjectURL(file), a = document.createElement("a");
         a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
+        await recordBackup(); toast("Backup scaricato");
       }
     } catch { toast("Esportazione non riuscita. Riprova."); }
   });
