@@ -1,7 +1,7 @@
 // Service worker: fa funzionare l'app anche offline.
 // Il codice dell'app viene preso dalla rete quando possibile (così gli aggiornamenti arrivano subito)
 // e dalla copia salvata quando sei offline. Le foto e i font restano in cache.
-const VERSION = "diario-v1";
+const VERSION = "diario-v2";
 const SHELL = [
   "./",
   "./index.html",
@@ -21,7 +21,9 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== "diario-media").map(k => caches.delete(k))))
+      // le cache sono condivise con le altre app dello stesso dominio (es. la versione community):
+      // elimina solo le vecchie versioni di questa
+      .then(keys => Promise.all(keys.filter(k => k.startsWith("diario-") && k !== VERSION && k !== "diario-media").map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
