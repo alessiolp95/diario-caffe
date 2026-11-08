@@ -1,7 +1,7 @@
 // Service worker: fa funzionare l'app anche offline.
 // Il codice dell'app viene preso dalla rete quando possibile (così gli aggiornamenti arrivano subito)
 // e dalla copia salvata quando sei offline. Le foto e i font restano in cache.
-const VERSION = "diario-v2";
+const VERSION = "diario-v3";
 const SHELL = [
   "./",
   "./index.html",

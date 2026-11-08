@@ -11,6 +11,13 @@ Web app installabile su iPhone e Mac, ospitata su GitHub Pages, con i dati sincr
 - `vendor/`: libreria Supabase (versione 2.117.3), inclusa nel sito così funziona anche offline.
 - `supabase/schema.sql`: tabelle, regole di sicurezza e cartella delle foto da creare su Supabase.
 
+## Ruota degli aromi
+
+Pagina "Ruota degli aromi" (dalla libreria, indirizzo `#ruota`) e campo "Aromi percepiti" nel modulo di ogni estrazione.
+La ruota segue la Coffee Taster's Flavor Wheel di SCA e World Coffee Research (2016), in italiano o in inglese.
+Si possono scegliere aromi di qualsiasi livello, dalle categorie generali ("Fruttato") a quelli specifici ("Lampone").
+Gli aromi scelti sono salvati nell'estrazione (`aromas`, percorsi come `fruity.berry.raspberry`), quindi finiscono anche nel backup.
+
 ## Configurazione (una volta sola)
 
 1. Crea un progetto gratuito su supabase.com.
